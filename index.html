@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Core AI - Voice Interface</title>
+    <style>
+        :root {
+            --bg-color: #0a0b10;
+            --panel-bg: rgba(20, 22, 34, 0.6);
+            --accent-idle: #00f0ff;
+            --accent-recording: #ff0055;
+            --accent-processing: #9d00ff;
+            --text-main: #f0f2f5;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at 50% 50%, #1a1c29 0%, var(--bg-color) 70%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* Glassmorphic Control Panel */
+        .assistant-container {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 40px;
+            width: 420px;
+            text-align: center;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+            transition: all 0.5s ease;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            margin: 0 0 8px 0;
+            text-transform: uppercase;
+            background: linear-gradient(45deg, #00f0ff, #9d00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 40px;
+        }
+
+        /* The Animated Interactive Voice Orb */
+        .orb-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 40px auto;
+            cursor: pointer;
+        }
+
+        .voice-orb {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.2) 0%, rgba(0, 0, 0, 0) 80%), var(--accent-idle);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.2);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: scale(1);
+        }
+
+        /* Animated pulsing ring shadows behind the orb */
+        .orb-pulse {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--accent-idle);
+            opacity: 0;
+            transform: scale(1);
+            transition: all 0.5s ease;
+            pointer-events: none;
+        }
+
+        /* UI States handled dynamically via active classes */
+        .orb-wrapper.recording .voice-orb {
+            background: var(--accent-recording);
+            box-shadow: 0 0 50px rgba(255, 0, 85, 0.6);
+            animation: breathe 1.5s infinite ease-in-out;
+        }
+
+        .orb-wrapper.recording .orb-pulse {
+            border-color: var(--accent-recording);
+            animation: ripple 1.5s infinite linear;
+        }
+
+        .orb-wrapper.processing .voice-orb {
+            background: var(--accent-processing);
+            box-shadow: 0 0 50px rgba(157, 0, 255, 0.6);
+            animation: spin-morph 2s infinite linear;
+            border-radius: 40% 60% 60% 40% / 40% 40% 60% 60%;
+        }
+
+        /* Status & Feedback Typography */
+        #status {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--accent-idle);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            transition: color 0.3s ease;
+        }
+
+        .orb-wrapper.recording ~ #status { color: var(--accent-recording); }
+        .orb-wrapper.processing ~ #status { color: var(--accent-processing); }
+
+        #transcriptBox {
+            min-height: 50px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 15px;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, 0.85);
+            border-left: 3px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        #transcriptBox.has-text {
+            border-left-color: var(--accent-idle);
+            background: rgba(0, 240, 255, 0.03);
+        }
+
+        .hint-text {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            margin-top: 25px;
+        }
+
+        /* Keyframe Animations */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        @keyframes spin-morph {
+            0% { transform: rotate(0deg) scale(0.95); }
+            50% { transform: rotate(180deg) scale(1.05); border-radius: 60% 40% 40% 60% / 60% 60% 40% 40%; }
+            100% { transform: rotate(360deg) scale(0.95); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="assistant-container">
+        <h1>Core Engine</h1>
+        <div class="subtitle">Hardware Voice Ecosystem</div>
+
+        <div class="orb-wrapper" id="orbContainer">
+            <div class="orb-pulse"></div>
+            <div class="voice-orb" id="visualOrb"></div>
+        </div>
+
+        <div id="status">System Ready</div>
+
+        <div id="transcriptBox">
+            <span style="color: rgba(255,255,255,0.25);">Waiting for voice terminal configuration input...</span>
+        </div>
+
+        <div class="hint-text">Click the core matrix sphere to interact</div>
+    </div>
+
+    <script>
+        let isRecordingState = false;
+        const orbContainer = document.getElementById('orbContainer');
+        const statusDiv = document.getElementById('status');
+        const transcriptBox = document.getElementById('transcriptBox');
+
+        // Combined Single Click Control Matrix
+        orbContainer.addEventListener('click', async () => {
+            if (!isRecordingState) {
+                // Shift UI state to Recording
+                isRecordingState = true;
+                orbContainer.className = "orb-wrapper recording";
+                statusDiv.innerText = "Listening System Array...";
+                transcriptBox.innerHTML = '<span style="color: rgba(255,255,255,0.25);">Recording active hardware...</span>';
+                transcriptBox.classList.remove('has-text');
+
+                try {
+                    const response = await fetch('/start', { method: 'POST' });
+                    if (!response.ok) throw new Error("Hardware routing mismatch.");
+                } catch (err) {
+                    resetToIdle(`Error: ${err.message}`);
+                }
+            } else {
+                // Shift UI state to Processing
+                isRecordingState = false;
+                orbContainer.className = "orb-wrapper processing";
+                statusDiv.innerText = "Analyzing Frequencies...";
+
+                try {
+                    const response = await fetch('/stop', { method: 'POST' });
+                    const data = await response.json();
+
+                    // Display response content
+                    if(data.transcript && !data.transcript.startsWith("[")) {
+                        statusDiv.innerText = "Vocalizing Output...";
+                        transcriptBox.innerText = data.transcript;
+                        transcriptBox.classList.add('has-text');
+                    } else {
+                        resetToIdle("Transcribe Timed Out");
+                        transcriptBox.innerHTML = `<span style="color: var(--accent-recording);">${data.transcript || 'No voice detected.'}</span>`;
+                        return;
+                    }
+
+                    // System cleanup loop observation timeout delay
+                    setTimeout(() => {
+                        resetToIdle("System Ready");
+                    }, 4000);
+
+                } catch (err) {
+                    resetToIdle(`Error: ${err.message}`);
+                }
+            }
+        });
+
+        function resetToIdle(statusMsg) {
+            isRecordingState = false;
+            orbContainer.className = "orb-wrapper";
+            statusDiv.innerText = statusMsg;
+        }
+    </script>
+</body>
+</html>
